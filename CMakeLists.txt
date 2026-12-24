@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 4.4)
 project(ParticleBoxSimSWO C)
 
+add_compile_options(-fcommon)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 set(CMAKE_C_STANDARD 99)
 
 include_directories(src)

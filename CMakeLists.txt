@@ -9,11 +9,14 @@ set(CMAKE_C_STANDARD 99)
 
 include_directories(src)
 
+set(SDL_XINPUT OFF CACHE BOOL "" FORCE)
+
 # to find SDL2 library on computer
 include(FetchContent) 
 FetchContent_Declare( 
         SDL2 GIT_REPOSITORY https://github.com/libsdl-org/SDL.git 
-        GIT_TAG release-2.30.0 )
+        GIT_TAG release-2.30.10 )
+
 FetchContent_MakeAvailable(SDL2)
 include_directories(${SDL2_INCLUDE_DIRS})
 

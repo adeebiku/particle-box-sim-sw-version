@@ -50,7 +50,7 @@ void FrameLoop() {
 
     // Drawing
     renderer_clear(display_array, BLACK);
-    //renderer_draw_particle(display_array, 100, 100, 40, WHITE);
+    renderer_draw_particle(display_array, 100, 100, 40, WHITE);
 
     // The actual window
     SDL_UpdateTexture(texture, NULL, display_array, SCREEN_W*sizeof(uint16_t));
@@ -64,9 +64,9 @@ void FrameLoop() {
 
 }
 
-int main() {
+int main(int argc, char *argv[]) {
 
-    printf("BLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\N\N\N\N");
+    printf("BLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\n\n\n");
     
     InitialiseWindow();
 

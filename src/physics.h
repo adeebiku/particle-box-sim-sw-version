@@ -3,8 +3,36 @@
 
 #include <stdint.h>
 
-// SETTINGS: flip this between 1 or 0 to enable individually customisable radii and colour settings
+///////////////////    S E T T I N G S    ///////////////////
+
+/**
+ * Flip this between 1 or 0 to enable individually customisable radii and colour settings
+ */
 #define USE_EXPANDED_PARTICLES 0
+/**
+ * The overall constant for gravity; Is used with the current direction to calculate gx and gy for physics_process.
+ */
+#define GRAVITY 100.0f
+/**
+ * Constant to describe how well energy is conserved in collisions;
+ */
+#define BOUNCE 1.0f
+/**
+ * Constant for maximum speed of particles in pixels/sec
+ */
+#define MAX_SPEED 200.0f
+/**
+ * Side length of each physics chunk (square).
+ */
+#define CHUNK_SIZE 8
+/**
+ * Maximum number of particles stored in a given chunk before overflow space is used
+ */
+#define CHUNK_MAX 15
+/**
+ * Maximum number of particles that can be stored in overflow chunk
+ */
+#define CHUNK_OVERFLOW_MAX 40
 
 #if !USE_EXPANDED_PARTICLES
 /**
@@ -23,11 +51,11 @@ struct Particle {
      */
     float y;
     /**
-     * @brief x-component of velocity
+     * @brief x-component of velocity (pixels/sec)
      */
     float vx;
     /**
-     * @brief y-component of velocity
+     * @brief y-component of velocity (pixels/sec)
      */
     float vy;
 };
@@ -51,11 +79,11 @@ struct Particle {
      */
     float y;
     /**
-     * @brief x-component of velocity
+     * @brief x-component of velocity (pixels/sec)
      */
     float vx;
     /**
-     * @brief y-component of velocity
+     * @brief y-component of velocity (pixels/sec)
      */
     float vy;
     /**
@@ -71,6 +99,7 @@ struct Particle {
 };
 #endif
 
+
 /**
  * @brief Actual physics cycle that runs regularly
  * 
@@ -80,9 +109,10 @@ struct Particle {
  * @param p_array The array holding all the Particle objects
  * @param count The number of Particle objects in existence right now
  * @param dt Delta Time, the time elapsed in seconds since the last physics cycle
- * @param gx The gravitational acceleration coefficient in the x-axis during this cycle
- * @param gy The gravitational acceleration coefficient in the y-axis during this cycle
+ * @param gx The gravitational acceleration coefficient (pixels/sec^2) in the x-axis during this cycle
+ * @param gy The gravitational acceleration coefficient (pixels/sec^2) in the y-axis during this cycle
  */ 
 void physics_cycle(struct Particle *p_array, int count, float dt, float gx, float gy);
+
 
 #endif // PHYSICS_H definition

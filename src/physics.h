@@ -33,6 +33,11 @@
  * Maximum number of particles that can be stored in overflow chunk
  */
 #define CHUNK_OVERFLOW_MAX 40
+/**
+ * Minimum distance for particles to be considered to be colliding
+ */
+#define MIN_COLL_DIST 1.0f
+
 
 #if !USE_EXPANDED_PARTICLES
 /**

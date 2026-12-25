@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "physics.h"
 #include <SDL2/SDL.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -11,6 +12,31 @@ SDL_Renderer *renderer;
 SDL_Texture *texture;
 bool running = true;
 SDL_Event curr_event;
+struct Particle Particles[MAX_PARTICLES];
+int ParticleCount = 0;
+
+#if !USE_EXPANDED_PARTICLES
+    uint16_t Global_Colour = WHITE;
+    uint8_t Global_Radius = 20;
+#endif
+
+
+void InitialiseParticles() {
+    // Setup Particles array to be null
+    for (int i = 0; i < MAX_PARTICLES; i++) {
+        Particles[i].x = NAN; // marks that this particle element is null
+    }
+
+    // TEST VERSION: Add Particles
+    for (int i = 0; i < 5; i++) {
+        ParticleCount++;
+        Particles[i].x = 100*i;
+        Particles[i].y = 100;
+        Particles[i].vx = 200 - (((8 - ((7*7*7*i*i*i) % 17)) * ((int)sqrt(19*i) + 17) ) % 200);
+        Particles[i].vy = 200 - (((13 - ((7*13*75*i*i*i) % 23)) * ((int)sqrt(61*i) + 53) ) % 200);
+    }
+}
+
 
 void InitialiseWindow() {
     // Sets up global variables `window`, `renderer`, and `texture`
@@ -50,7 +76,15 @@ void FrameLoop() {
 
     // Drawing
     renderer_clear(display_array, BLACK);
-    renderer_draw_particle(display_array, 100, 100, 40, WHITE);
+    //renderer_draw_particle(display_array, 100, 100, 40, WHITE);
+    for (int i = 0; Particles[i].x != NAN && i < MAX_PARTICLES; i++) {
+        #if USE_EXTENDED_PARTICLES
+            renderer_draw_particle(display_array, Particles[i].x, Particles[i].y, Particles[i].radius, Particles[i].colour);
+        #else
+            renderer_draw_particle(display_array, Particles[i].x, Particles[i].y, Global_Radius, Global_Colour);
+        #endif
+    }
+    
 
     // The actual window
     SDL_UpdateTexture(texture, NULL, display_array, SCREEN_W*sizeof(uint16_t));
@@ -65,13 +99,13 @@ void FrameLoop() {
 }
 
 int main(int argc, char *argv[]) {
-
-    printf("BLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\n\n\n");
     
     InitialiseWindow();
+    InitialiseParticles();
 
     while (running) {
         FrameLoop();
+        physics_cycle(Particles, ParticleCount, 0.016, 0, GRAVITY);
     }
 
     // running == false so time to quit

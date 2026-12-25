@@ -2,6 +2,7 @@
 #define PHYSICS_H
 
 #include <stdint.h>
+#include "renderer.h"
 
 ///////////////////    S E T T I N G S    ///////////////////
 
@@ -9,6 +10,10 @@
  * Flip this between 1 or 0 to enable individually customisable radii and colour settings
  */
 #define USE_EXPANDED_PARTICLES 0
+/**
+ * Maximum number of particles that the particle array can store.
+ */
+#define MAX_PARTICLES 400
 /**
  * The overall constant for gravity; Is used with the current direction to calculate gx and gy for physics_process.
  */

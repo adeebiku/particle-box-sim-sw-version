@@ -17,7 +17,7 @@
 /**
  * The overall constant for gravity; Is used with the current direction to calculate gx and gy for physics_process.
  */
-#define GRAVITY 100.0f
+#define GRAVITY 500.0f
 /**
  * Constant to describe how well energy is conserved in collisions;
  */
@@ -25,9 +25,10 @@
 /**
  * Constant for maximum speed of particles in pixels/sec
  */
-#define MAX_SPEED 200.0f
+#define MAX_SPEED 400.0f
 /**
  * Side length of each physics chunk (square).
+ * NOTE: MUST BE BIGGER THAN MIN_COLL_DIST
  */
 #define CHUNK_SIZE 48
 /**

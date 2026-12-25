@@ -26,6 +26,14 @@
  */
 #define CHUNK_SIZE 8
 /**
+ * Number of rows of chunks
+ */
+#define N_CHUNK_ROWS (SCREEN_H / CHUNK_SIZE + 1)
+/**
+ * Number of columns of chunks
+ */
+#define N_CHUNK_COLS (SCREEN_W / CHUNK_SIZE + 1)
+/**
  * Maximum number of particles stored in a given chunk before overflow space is used
  */
 #define CHUNK_MAX 15

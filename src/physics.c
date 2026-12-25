@@ -8,7 +8,7 @@
 /**
  * 3D Chunk array to store p_array indices of Particles
  */
-int16_t chunk_ly [ (SCREEN_H / CHUNK_SIZE) + 1 ] [ (SCREEN_W / CHUNK_SIZE) + 1 ] [ CHUNK_MAX ];
+int16_t chunk_ly [ N_CHUNK_ROWS ] [ N_CHUNK_COLS ] [ CHUNK_MAX ];
 /**
  * Overflow 1D array for indices of Particles when a chunk already has CHUNK_MAX particles stored
  */
@@ -19,8 +19,8 @@ int16_t chunk_overflow [CHUNK_OVERFLOW_MAX];
  * Internal function to setup chunks array at the start of every physics cycle
  */
 void InitialiseChunks() {
-    for (int i = 0; i < (SCREEN_H / CHUNK_SIZE) + 1; i++) {
-        for (int j = 0; j < (SCREEN_W / CHUNK_SIZE) + 1; j++) {
+    for (int i = 0; i < N_CHUNK_ROWS; i++) {
+        for (int j = 0; j < N_CHUNK_COLS; j++) {
             for (int k = 0; k < CHUNK_MAX; k++) {
                 chunk_ly[i][j][k] = -1;
             }
@@ -45,8 +45,8 @@ void ScanChunks(struct Particle *p_array, int count) {
         y_chunk = (int)(this.y / CHUNK_SIZE);
 
         // clamp
-        x_chunk = (this.x < 0) ? 0 : ( (this.x >= SCREEN_W) ? (SCREEN_W/CHUNK_SIZE) : x_chunk );
-        y_chunk = (this.y < 0) ? 0 : ( (this.y >= SCREEN_H) ? (SCREEN_H/CHUNK_SIZE) : y_chunk );
+        x_chunk = (this.x < 0) ? 0 : ( (this.x >= SCREEN_W) ? N_CHUNK_COLS-1 : x_chunk );
+        y_chunk = (this.y < 0) ? 0 : ( (this.y >= SCREEN_H) ? N_CHUNK_ROWS-1 : y_chunk );
 
         for (int j = 0; j < CHUNK_MAX; j++) {
             // iterate through chunk to insert particle into first empty slot
@@ -108,32 +108,101 @@ void GravMotion(struct Particle *p_array, int count, float dt, float gx, float g
     }
 }
 
+void subP2P_one_to_all(struct Particle *p_array, int home_chunk, int search_chunk, int p1) {
+    int hchunk_col = home_chunk % N_CHUNK_COLS;
+    int hchunk_row = home_chunk / N_CHUNK_COLS;
+    int schunk_col = search_chunk % N_CHUNK_COLS;
+    int schunk_row = search_chunk / N_CHUNK_COLS;
+
+    int p1_index = (int)chunk_ly[hchunk_row][hchunk_col][p1];
+    int p2_index;
+    
+    float dx, dy, dd;
+    float nx, ny; // normal collision vector values
+    float overlap;
+    float n_rel_vx, n_rel_vy; // normal relative velocity values
+    float dot_product;
+
+    for (int p2 = p1+1; p2 < CHUNK_MAX && (int)chunk_ly[schunk_row][schunk_col][p2] != -1; p2++) {
+        // k is the index of a second particle to compare p1 to
+        p2_index = (int)chunk_ly[schunk_row][schunk_col][p2];
+
+        dx = p_array[p1_index].x - p_array[p2_index].x;
+        dy = p_array[p1_index].y - p_array[p2_index].y;
+        dd = sqrtf(dx*dx + dy*dy);
+        if (dd < MIN_COLL_DIST && dd > 0.001f) { // prevent divide by zero error later
+            // Particles are close enough to consider to be colliding
+            // So, nudge away from each other, and impact velocity
+            nx = dx/dd; // normal collision vector
+            ny = dy/dd; // normal collision vector
+            overlap = MIN_COLL_DIST - dd;
+            p_array[p1_index].x += 0.5*overlap*nx;
+            p_array[p1_index].y += 0.5*overlap*ny;
+            p_array[p2_index].x -= 0.5*overlap*nx;
+            p_array[p2_index].y -= 0.5*overlap*ny;
+            // and impact velocities:
+            n_rel_vx = p_array[p1_index].vx - p_array[p2_index].vx;
+            n_rel_vy = p_array[p1_index].vy - p_array[p2_index].vy;
+            dot_product = n_rel_vx*nx + n_rel_vy*ny;
+            if (dot_product <= 0) {
+                // particles already moving away so no response needed
+                continue;
+            }
+            // else, particles do need a response to move away from each other
+            p_array[p1_index].vx -= dot_product*nx*0.5*(1+BOUNCE);
+            p_array[p1_index].vy -= dot_product*ny*0.5*(1+BOUNCE);
+            p_array[p2_index].vx += dot_product*nx*0.5*(1+BOUNCE);
+            p_array[p2_index].vy += dot_product*ny*0.5*(1+BOUNCE);
+            // collision effects on velocity complete.
+
+        }   
+    }
+}
 
 void P2PMotion(struct Particle *p_array, int count, float dt) {
     
     // Iterate for each chunk
     int chunk_row, chunk_col;
-    for (int i = 0; i < SCREEN_H*SCREEN_W/(CHUNK_SIZE*CHUNK_SIZE); i++) {
+    for (int i = 0; i < (N_CHUNK_COLS-1)*(N_CHUNK_ROWS); i++) {
         // Going row-by-row
         // Only need to compare with particles of the 
         //  right, bottom-right, bottom, bottom-left chunks and this chunk itself
-        chunk_col = i % (SCREEN_W/CHUNK_SIZE);
-        chunk_row = i / SCREEN_W/CHUNK_SIZE;
+        chunk_col = i % N_CHUNK_COLS;
+        chunk_row = i / N_CHUNK_COLS;
 
-        float dx, dy;
-        float MIN_COLL_DIST_SQ = MIN_COLL_DIST*MIN_COLL_DIST;
-        // Check other particles in this chunk
-        for (int j = 0; j < CHUNK_MAX && chunk_ly[j] != -1; j++) {
+        
+        //float MIN_COLL_DIST_SQ = MIN_COLL_DIST*MIN_COLL_DIST;
+        for (int j = 0; j < CHUNK_MAX && chunk_ly[chunk_row][chunk_col][j] != -1; j++) {
             // j is the index of the first particle to consider
-            for (int k = j+1; k < CHUNK_MAX && chunk_ly[k] != -1; k++) {
-                // k is the index of a second particle to compare j to
-                dx = p_array[(int)chunk_ly[j]].x - p_array[(int)chunk_ly[k]].x;
-                dy = p_array[(int)chunk_ly[j]].y - p_array[(int)chunk_ly[k]].y;
-                if (dx*dx + dy*dy < MIN_COLL_DIST_SQ) {
-                    // Particles are close enough to consider to be colliding
 
-                }
+            // Check other particles in this same chunk
+            subP2P_one_to_all(p_array, i, i, j);
+
+            // Similarly, now check particles in other chunks 
+            //      (right, bottom-right, bottom, bottom-left, and overflow)
+
+            // right
+            if (chunk_col < N_CHUNK_COLS-1) {
+                subP2P_one_to_all(p_array, i, i+1, j);
             }
+            // bottom-left
+            if (chunk_col > 0 && chunk_row < N_CHUNK_ROWS-1) {
+                subP2P_one_to_all(p_array, i, (i+N_CHUNK_COLS-1), j);
+                // +N_CHUNK_COLS shifts to the next row ; -1 selects one chunk to the left
+            }
+            // bottom
+            if (chunk_row < N_CHUNK_ROWS-1) {
+                subP2P_one_to_all(p_array, i, (i+N_CHUNK_COLS), j);
+            }
+            // bottom_right
+            if (chunk_row < N_CHUNK_ROWS-1 && chunk_col < N_CHUNK_COLS-1) {
+                subP2P_one_to_all(p_array, i, (i+N_CHUNK_COLS+1), j);
+                // +N_CHUNK_COLS shifts to the next row ; +1 selects one chunk to the right
+            }
+            // Special: Overflow Array
+            
+        
+
         }
     }
 }

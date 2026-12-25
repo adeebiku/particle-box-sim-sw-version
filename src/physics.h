@@ -29,7 +29,7 @@
 /**
  * Side length of each physics chunk (square).
  */
-#define CHUNK_SIZE 8
+#define CHUNK_SIZE 48
 /**
  * Number of rows of chunks
  */
@@ -49,7 +49,7 @@
 /**
  * Minimum distance for particles to be considered to be colliding
  */
-#define MIN_COLL_DIST 1.0f
+#define MIN_COLL_DIST 40.0f
 
 
 #if !USE_EXPANDED_PARTICLES

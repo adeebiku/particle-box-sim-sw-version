@@ -152,7 +152,8 @@ void subP2P_one_to_one(struct Particle *p_array, int index_1, int index_2) {
         n_rel_vx = p_array[index_1].vx - p_array[index_2].vx;
         n_rel_vy = p_array[index_1].vy - p_array[index_2].vy;
         dot_product = n_rel_vx*nx + n_rel_vy*ny;
-        if (dot_product <= 0) {
+        if (dot_product >= 0) {
+            // >= 0 means separating
             // particles already moving away so no response needed
             return;
         }

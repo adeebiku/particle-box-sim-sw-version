@@ -17,11 +17,11 @@
 /**
  * The overall constant for gravity; Is used with the current direction to calculate gx and gy for physics_process.
  */
-#define GRAVITY 500.0f
+#define GRAVITY 800.0f
 /**
  * Constant to describe how well energy is conserved in collisions;
  */
-#define BOUNCE 1.0f
+#define ELASTICITY 0.7f
 /**
  * Constant for maximum speed of particles in pixels/sec
  */
@@ -48,74 +48,78 @@
  */
 #define CHUNK_OVERFLOW_MAX 40
 /**
- * Minimum distance for particles to be considered to be colliding
+ * Minimum distance for particles to be considered not in collision
+ * NOTE: Refers to minimum distance in a given collision, applied once per collision, not once per collision.
+ *          i.e. particles collide when they are separated by MIN_COLL_DIST, not by 2*MIN_COLL_DIST
  */
-#define MIN_COLL_DIST 40.0f
+#define MIN_COLL_DIST 0.1f
 
 
 #if !USE_EXPANDED_PARTICLES
-/**
- * @brief A 16-byte simplified Particle
- * 
- * This version removes the colour and radius attributes for individual particles.
- */
-struct Particle {
-    // Simplified particle; 16B per particle
     /**
-     * @brief x-coordinate of Particle
+     * @brief A 16-byte simplified Particle
+     * 
+     * This version removes the colour and radius attributes for individual particles.
      */
-    float x;
-    /**
-     * @brief y-coordinate of Particle
-     */
-    float y;
-    /**
-     * @brief x-component of velocity (pixels/sec)
-     */
-    float vx;
-    /**
-     * @brief y-component of velocity (pixels/sec)
-     */
-    float vy;
-};
+    struct Particle {
+        // Simplified particle; 16B per particle
+        /**
+         * @brief x-coordinate of Particle
+         */
+        float x;
+        /**
+         * @brief y-coordinate of Particle
+         */
+        float y;
+        /**
+         * @brief x-component of velocity (pixels/sec)
+         */
+        float vx;
+        /**
+         * @brief y-component of velocity (pixels/sec)
+         */
+        float vy;
+    };
+    #define GLOBAL_COLOUR WHITE
+    #define GLOBAL_RADIUS (uint8_t)20
 #else
-/**
- * @brief A 20-byte expanded Particle
- * 
- * This version includes the colour and radius attributes for individual particles.
- * 
- * NTS-B: Note that only 19 bytes are actually used. 1 extra byte of free data remains and 
- * can be used in the future.
- */
-struct Particle {
-    // Expanded particle; 
     /**
-     * @brief x-coordinate of Particle
+     * @brief A 20-byte expanded Particle
+     * 
+     * This version includes the colour and radius attributes for individual particles.
+     * 
+     * NTS-B: Note that only 19 bytes are actually used. 1 extra byte of free data remains and 
+     * can be used in the future.
      */
-    float x;
-    /**
-     * @brief y-coordinate of Particle
-     */
-    float y;
-    /**
-     * @brief x-component of velocity (pixels/sec)
-     */
-    float vx;
-    /**
-     * @brief y-component of velocity (pixels/sec)
-     */
-    float vy;
-    /**
-     * @brief RGB565-representation colour of particle
-     */
-    uint16_t colour;
-    /**
-     * @brief radius of Particle in pixels
-     */
-    uint8_t radius;
-    // NTS-B: Extra byte of struct-padding free to use here, since compiler likes multiples of 
-    //        4 bytes. Ideally should find something to do with this free byte of Particle data.
-};
+    struct Particle {
+        // Expanded particle; 
+        /**
+         * @brief x-coordinate of Particle
+         */
+        float x;
+        /**
+         * @brief y-coordinate of Particle
+         */
+        float y;
+        /**
+         * @brief x-component of velocity (pixels/sec)
+         */
+        float vx;
+        /**
+         * @brief y-component of velocity (pixels/sec)
+         */
+        float vy;
+        /**
+         * @brief RGB565-representation colour of particle
+         */
+        uint16_t colour;
+        /**
+         * @brief radius of Particle in pixels
+         */
+        uint8_t radius;
+        // NTS-B: Extra byte of struct-padding free to use here, since compiler likes multiples of 
+        //        4 bytes. Ideally should find something to do with this free byte of Particle data.
+    };
 #endif
 
 

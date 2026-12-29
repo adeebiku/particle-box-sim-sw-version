@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+float START_EPOCH; // initialised in InitialiseWindow()
 uint16_t display_array[SCREEN_H*SCREEN_W];
 SDL_Window *window;
 SDL_Renderer *renderer;
@@ -14,11 +15,6 @@ bool running = true;
 SDL_Event curr_event;
 struct Particle Particles[MAX_PARTICLES];
 int ParticleCount = 0;
-
-#if !USE_EXPANDED_PARTICLES
-    uint16_t Global_Colour = WHITE;
-    uint8_t Global_Radius = 20;
-#endif
 
 
 void InitialiseParticles() {
@@ -40,6 +36,9 @@ void InitialiseParticles() {
 
 void InitialiseWindow() {
     // Sets up global variables `window`, `renderer`, and `texture`
+
+    START_EPOCH = SDL_GetTicks() / 1000.0f;
+    
 
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         printf("SDL_Init failed, returned negative.");
@@ -81,7 +80,7 @@ void FrameLoop() {
         #if USE_EXTENDED_PARTICLES
             renderer_draw_particle(display_array, Particles[i].x, Particles[i].y, Particles[i].radius, Particles[i].colour);
         #else
-            renderer_draw_particle(display_array, Particles[i].x, Particles[i].y, Global_Radius, Global_Colour);
+            renderer_draw_particle(display_array, Particles[i].x, Particles[i].y, GLOBAL_RADIUS, GLOBAL_COLOUR);
         #endif
     }
     
@@ -92,8 +91,6 @@ void FrameLoop() {
     SDL_RenderCopy(renderer, texture, NULL, NULL);
     SDL_RenderPresent(renderer);
 
-    // Wait
-    SDL_Delay(16);
 
 
 }
@@ -103,9 +100,15 @@ int main(int argc, char *argv[]) {
     InitialiseWindow();
     InitialiseParticles();
 
+    uint32_t prev_time = SDL_GetTicks(); // in ms
+    uint32_t this_time; // in ms
     while (running) {
+        this_time = SDL_GetTicks();
         FrameLoop();
-        physics_cycle(Particles, ParticleCount, 0.016, 0, GRAVITY);
+        physics_cycle(Particles, ParticleCount, ( (this_time - prev_time)/1000.0f ), 0, GRAVITY);
+        prev_time = this_time;
+        // Wait
+        SDL_Delay(16);
     }
 
     // running == false so time to quit

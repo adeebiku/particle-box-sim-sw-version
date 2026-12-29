@@ -97,30 +97,36 @@ void GravMotion(struct Particle *p_array, int count, float dt, float gx, float g
 
         // Wall bouncing (w/ BOUNCE coefficient)
 
-        if (p_array[i].x < 0) {
-            // Bounce on left wall so vx flips, vy stays same
-            p_array[i].vx *= -1 * BOUNCE;
-            // clamp position to left wall
-            p_array[i].x = 0;
+        #if USE_EXTENDED_PARTICLES
+            float OFFSET = p_array[i].radius;
+        #else
+            float OFFSET = GLOBAL_RADIUS;
+        #endif
 
-        } else if (p_array[i].x > SCREEN_W) {
+        if (p_array[i].x < (0 + OFFSET)) {
+            // Bounce on left wall so vx flips, vy stays same
+            p_array[i].vx *= -1 * ELASTICITY;
+            // clamp position to left wall
+            p_array[i].x = (0 + OFFSET);
+
+        } else if (p_array[i].x > (SCREEN_W - OFFSET)) {
             // Bounce on right wall so vx flips, vy stays same
-            p_array[i].vx *= -1 * BOUNCE;
+            p_array[i].vx *= -1 * ELASTICITY;
             // clamp position to right wall
-            p_array[i].x = SCREEN_W;
+            p_array[i].x = (SCREEN_W - OFFSET);
         }
 
-        if (p_array[i].y < 0) {
+        if (p_array[i].y < (0 + OFFSET)) {
             // Bounce on top wall so vy flips, vx stays same
-            p_array[i].vy *= -1 * BOUNCE;
+            p_array[i].vy *= -1 * ELASTICITY;
             // clamp position to top wall
-            p_array[i].y = 0;
+            p_array[i].y = (0 + OFFSET);
 
-        } else if (p_array[i].y > SCREEN_H) {
+        } else if (p_array[i].y > (SCREEN_H - OFFSET)) {
             // Bounce on bottom wall so vy flips, vx stays same
-            p_array[i].vy *= -1 * BOUNCE;
+            p_array[i].vy *= -1 * ELASTICITY;
             // clamp position to bottom wall
-            p_array[i].y = SCREEN_H;
+            p_array[i].y = (SCREEN_H - OFFSET);
         }
 
 
@@ -135,15 +141,22 @@ void subP2P_one_to_one(struct Particle *p_array, int index_1, int index_2) {
     float n_rel_vx, n_rel_vy; // normal relative velocity values
     float dot_product;
 
+    float MIN_SEP;
+    #if USE_EXPANDED_PARTICLES
+        MIN_SEP = MIN_COLL_DIST + p_array[index_1].radius + p_array[index_2].radius;
+    #else
+        MIN_SEP = MIN_COLL_DIST + 2*GLOBAL_RADIUS;
+    #endif
+
     dx = p_array[index_1].x - p_array[index_2].x;
     dy = p_array[index_1].y - p_array[index_2].y;
     dd = sqrtf(dx*dx + dy*dy);
-    if (dd < MIN_COLL_DIST && dd > 0.001f) { // prevent divide by zero error later
+    if (dd < MIN_SEP && dd > 0.001f) { // prevent divide by zero error later
         // Particles are close enough to consider to be colliding
         // So, nudge away from each other, and impact velocity
         nx = dx/dd; // normal collision vector
         ny = dy/dd; // normal collision vector
-        overlap = MIN_COLL_DIST - dd;
+        overlap = MIN_SEP - dd;
         p_array[index_1].x += 0.5*overlap*nx;
         p_array[index_1].y += 0.5*overlap*ny;
         p_array[index_2].x -= 0.5*overlap*nx;
@@ -158,10 +171,10 @@ void subP2P_one_to_one(struct Particle *p_array, int index_1, int index_2) {
             return;
         }
         // else, particles do need a response to move away from each other
-        p_array[index_1].vx -= dot_product*nx*0.5*(1+BOUNCE);
-        p_array[index_1].vy -= dot_product*ny*0.5*(1+BOUNCE);
-        p_array[index_2].vx += dot_product*nx*0.5*(1+BOUNCE);
-        p_array[index_2].vy += dot_product*ny*0.5*(1+BOUNCE);
+        p_array[index_1].vx -= dot_product*nx*0.5*(1+ELASTICITY);
+        p_array[index_1].vy -= dot_product*ny*0.5*(1+ELASTICITY);
+        p_array[index_2].vx += dot_product*nx*0.5*(1+ELASTICITY);
+        p_array[index_2].vy += dot_product*ny*0.5*(1+ELASTICITY);
         // collision effects on velocity complete.
 
     } 
@@ -188,6 +201,7 @@ void subP2P_one_to_all(struct Particle *p_array, int home_chunk, int search_chun
         subP2P_one_to_one(p_array, p1_index, p2_index);
     }
 }
+
 
 void P2PMotion(struct Particle *p_array, int count, float dt) {
     
@@ -253,8 +267,11 @@ void P2PMotion(struct Particle *p_array, int count, float dt) {
 void physics_cycle(struct Particle *p_array, int count, float dt, float gx, float gy) {
     /*
         Outline:
+            - Apply motion effects that don't are largely fixed, like gravity and wall collisions
             - Organise particles by location into chunks
-            - 
+            - Check every pair of particles, see if they are colliding, then if they're
+                approaching each other, then if they are, apply velocity effects to reflect their
+                motion, causing a 'bounce' effect.
     */
 
     // Universal Gravitational Motion + Wall Bounces

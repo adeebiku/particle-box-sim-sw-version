@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-float START_EPOCH; // initialised in InitialiseWindow()
+uint64_t START_EPOCH; // initialised in InitialiseWindow()
 uint16_t display_array[SCREEN_H*SCREEN_W];
 SDL_Window *window;
 SDL_Renderer *renderer;
@@ -24,10 +24,15 @@ void InitialiseParticles() {
     }
 
     // TEST VERSION: Add Particles
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 300; i++) {
         ParticleCount++;
-        Particles[i].x = 100*i;
-        Particles[i].y = 100;
+        #if !USE_EXTENDED_PARTICLES
+            Particles[i].x = (17*i)%(SCREEN_W-GLOBAL_RADIUS*2)+GLOBAL_RADIUS;
+            Particles[i].y = (100)%(SCREEN_H-GLOBAL_RADIUS*2)+GLOBAL_RADIUS;
+        #else
+            Particles[i].x = (17*i)%(SCREEN_W-Particles[i].radius*2)+Particles[i].radius;
+            Particles[i].y = (100)%(SCREEN_H-Particles[i].radius*2)+Particles[i].radius; 
+        #endif
         Particles[i].vx = 200 - (((8 - ((7*7*7*i*i*i) % 17)) * ((int)sqrt(19*i) + 17) ) % 200);
         Particles[i].vy = 200 - (((13 - ((7*13*75*i*i*i) % 23)) * ((int)sqrt(61*i) + 53) ) % 200);
     }
@@ -37,7 +42,7 @@ void InitialiseParticles() {
 void InitialiseWindow() {
     // Sets up global variables `window`, `renderer`, and `texture`
 
-    START_EPOCH = SDL_GetTicks() / 1000.0f;
+    START_EPOCH = SDL_GetPerformanceCounter();
     
 
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
@@ -100,15 +105,23 @@ int main(int argc, char *argv[]) {
     InitialiseWindow();
     InitialiseParticles();
 
-    uint32_t prev_time = SDL_GetTicks(); // in ms
-    uint32_t this_time; // in ms
+    uint64_t prev_time = SDL_GetPerformanceCounter(); // in ticks
+    uint64_t this_time; // in ms
+    uint32_t frame_wait_period = 1000 / MAX_FPS; // gives ms wait time
+
     while (running) {
-        this_time = SDL_GetTicks();
+        this_time = SDL_GetPerformanceCounter();
         FrameLoop();
-        physics_cycle(Particles, ParticleCount, ( (this_time - prev_time)/1000.0f ), 0, GRAVITY);
+        physics_cycle(
+                    Particles, 
+                    ParticleCount,
+                    ( (float)(this_time - prev_time)/(SDL_GetPerformanceFrequency()) ), 
+                    0, 
+                    GRAVITY
+                );
         prev_time = this_time;
         // Wait
-        SDL_Delay(16);
+        SDL_Delay(frame_wait_period);
     }
 
     // running == false so time to quit

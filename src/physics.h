@@ -15,6 +15,10 @@
  */
 #define MAX_PARTICLES 400
 /**
+ * Maximum frame rate cap
+ */
+#define MAX_FPS 60
+/**
  * The overall constant for gravity; Is used with the current direction to calculate gx and gy for physics_process.
  */
 #define GRAVITY 800.0f
@@ -34,19 +38,19 @@
 /**
  * Number of rows of chunks
  */
-#define N_CHUNK_ROWS (SCREEN_H / CHUNK_SIZE + 1)
+#define N_CHUNK_ROWS (int)(SCREEN_H / CHUNK_SIZE + 1)
 /**
  * Number of columns of chunks
  */
-#define N_CHUNK_COLS (SCREEN_W / CHUNK_SIZE + 1)
+#define N_CHUNK_COLS (int)(SCREEN_W / CHUNK_SIZE + 1)
 /**
  * Maximum number of particles stored in a given chunk before overflow space is used
  */
-#define CHUNK_MAX 15
+#define CHUNK_MAX (int)(0.7 * CHUNK_SIZE*CHUNK_SIZE / (GLOBAL_RADIUS*GLOBAL_RADIUS))
 /**
  * Maximum number of particles that can be stored in overflow chunk
  */
-#define CHUNK_OVERFLOW_MAX 40
+#define CHUNK_OVERFLOW_MAX (int)(0.4 * MAX_PARTICLES)
 /**
  * Minimum distance for particles to be considered not in collision
  * NOTE: Refers to minimum distance in a given collision, applied once per collision, not once per collision.
@@ -81,7 +85,7 @@
         float vy;
     };
     #define GLOBAL_COLOUR WHITE
-    #define GLOBAL_RADIUS (uint8_t)20
+    #define GLOBAL_RADIUS (uint8_t)4
 #else
     /**
      * @brief A 20-byte expanded Particle

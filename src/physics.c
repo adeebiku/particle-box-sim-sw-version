@@ -76,7 +76,7 @@ void ScanChunks(struct Particle *p_array, int count) {
 }
 
 
-void GravMotion(struct Particle *p_array, int count, float dt, float gx, float gy) {
+void GravMotion(struct Particle *p_array, int count, double dt, float gx, float gy) {
     float MAX_SPEED_SQ = MAX_SPEED*MAX_SPEED;
     float v;
     for (int i = 0; i < count; i++) {

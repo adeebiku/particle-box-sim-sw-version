@@ -15,6 +15,8 @@ bool running = true;
 SDL_Event curr_event;
 struct Particle Particles[MAX_PARTICLES];
 int ParticleCount = 0;
+float grav_x = 0;
+float grav_y = GRAVITY;
 
 
 void InitialiseParticles() {
@@ -75,6 +77,73 @@ void FrameLoop() {
     while (SDL_PollEvent(&curr_event)) {
         if (curr_event.type == SDL_QUIT) {
             running = false;
+        } else if (curr_event.type == SDL_KEYDOWN) {
+            printf("grav_x: %f; grav_y: %f;\n", grav_x, grav_y);
+            if (curr_event.key.keysym.sym == SDLK_DOWN) {
+                if (grav_x == 0) {
+                    // if gravity points up/down then point down
+                    grav_y = GRAVITY;
+                } else if (grav_y > 0.1) {
+                    // if gravity points bottom-left/-right then point down
+                    grav_x = 0;
+                    grav_y = GRAVITY;
+                } else if (grav_y < 0.1) {
+                    // if gravity points top-left/-right then point bottom-left/-right
+                    grav_y = GRAVITY / sqrt(2);
+                } else {
+                    // if gravity points left/right then point bottom-left/-right
+                    grav_x /= sqrt(2);
+                    grav_y = GRAVITY/sqrt(2);
+                }
+            } else if (curr_event.key.keysym.sym == SDLK_UP) {
+                if (grav_x == 0) {
+                    // if gravity points up/down then point up
+                    grav_y = -GRAVITY;
+                } else if (grav_y < -0.1) {
+                    // if gravity points top-left/-right then point up
+                    grav_x = 0;
+                    grav_y = -GRAVITY;
+                } else if (grav_y > 0.1) {
+                    // if gravity points bottom-left/-right then point top-left/-right
+                    grav_y = -GRAVITY / sqrt(2);
+                } else {
+                    // if gravity points left/right then point top-left/-right
+                    grav_x /= sqrt(2);
+                    grav_y = -GRAVITY/sqrt(2);
+                }
+            } else if (curr_event.key.keysym.sym == SDLK_LEFT) {
+                if (grav_y == 0) {
+                    // if gravity points left/right then point left
+                    grav_x = -GRAVITY;
+                } else if (grav_x < -0.1) {
+                    // if gravity points bottom-/top-left then point straight left
+                    grav_y = 0;
+                    grav_x = -GRAVITY;
+                } else if (grav_x > 0.1) {
+                    // if gravity points bottom-/top-right then point bottom-/top-left
+                    grav_x = -GRAVITY / sqrt(2);
+                } else {
+                    // if gravity points down/up then point bottom-/top-left respectively
+                    grav_y /= sqrt(2);
+                    grav_x = -GRAVITY/sqrt(2);
+                }
+            } else if (curr_event.key.keysym.sym == SDLK_RIGHT) {
+                if (grav_y == 0) {
+                    // if gravity points left/right then point right
+                    grav_x = GRAVITY;
+                } else if (grav_x < -0.1) {
+                    // if gravity points bottom-/top-left then point bottom-/top-right
+                    grav_x = GRAVITY / sqrt(2);
+                } else if (grav_x > 0.1) {
+                    // if gravity points bottom-/top-right then point straight right
+                    grav_y = 0;
+                    grav_x = GRAVITY;
+                } else {
+                    // if gravity points down/up then point bottom-/top-right respectively
+                    grav_y /= sqrt(2);
+                    grav_x = GRAVITY/sqrt(2);
+                }
+            }
         }
     }
 
@@ -116,8 +185,8 @@ int main(int argc, char *argv[]) {
                     Particles, 
                     ParticleCount,
                     ( (float)(this_time - prev_time)/(SDL_GetPerformanceFrequency()) ), 
-                    0, 
-                    GRAVITY
+                    grav_x, 
+                    grav_y
                 );
         prev_time = this_time;
         // Wait

@@ -50,7 +50,7 @@
 /**
  * Maximum number of particles that can be stored in overflow chunk
  */
-#define CHUNK_OVERFLOW_MAX (int)(0.4 * MAX_PARTICLES)
+#define CHUNK_OVERFLOW_MAX (int)(0.9 * MAX_PARTICLES)
 /**
  * Minimum distance for particles to be considered not in collision
  * NOTE: Refers to minimum distance in a given collision, applied once per collision, not once per collision.
